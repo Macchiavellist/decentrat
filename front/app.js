@@ -734,6 +734,8 @@ function renderMotivation(container) {
                 oninput="updateWordCount('${f.id}')"
       >${getSaved('motivation', f.key)}</textarea>
       <div class="word-count" id="wc-${f.id}">0 / ${f.minWords} слов</div>
+      <!-- Inline error shown when user tries to proceed with too few words -->
+      <div class="essay-error hidden" id="err-${f.id}"></div>
     </div>
   `).join('');
 
@@ -741,15 +743,26 @@ function renderMotivation(container) {
   fields.forEach(f => updateWordCount(f.id));
 }
 
-// Live word counter for essay fields
+// Live word counter for essay fields.
+// Also clears the inline error once the user has typed enough words.
 window.updateWordCount = function(id) {
   const textarea = $(id);
   const wc       = $('wc-' + id);
+  const errEl    = $('err-' + id);
   if (!textarea || !wc) return;
-  const words    = countWords(textarea.value);
-  const min      = parseInt(textarea.dataset.minWords);
+
+  const words = countWords(textarea.value);
+  const min   = parseInt(textarea.dataset.minWords);
+
+  // Update counter colour: green when enough, grey when not
   wc.textContent = `${words} / ${min} слов`;
   wc.style.color = words >= min ? '#5eead4' : '#94a3b8';
+
+  // If the user has reached the minimum → remove error state
+  if (words >= min) {
+    textarea.classList.remove('input-error');  // remove red border
+    if (errEl) errEl.classList.add('hidden');  // hide error message
+  }
 };
 
 function countWords(text) {
@@ -843,6 +856,24 @@ function getSavedPsycho() {
   return formData['psychometric'] || {};
 }
 
+// ─── Essay inline error helper ────────────────────────────────────────────────
+// Shows a red error message under the textarea and adds a red border.
+// The error disappears automatically when the user types enough words
+// (handled in updateWordCount above).
+function showEssayError(textareaId, message) {
+  const textarea = $(textareaId);
+  const errEl    = $('err-' + textareaId);
+
+  // Red border on the textarea itself
+  if (textarea) textarea.classList.add('input-error');
+
+  // Show the error text below it
+  if (errEl) {
+    errEl.textContent = '⚠ ' + message;
+    errEl.classList.remove('hidden');
+  }
+}
+
 // ─── Collect data from the current block ─────────────────────────────────────
 // Returns true if valid, false if there's a missing required field.
 function collectCurrentBlock() {
@@ -876,27 +907,38 @@ function collectCurrentBlock() {
   }
 
   if (type === 'motivation') {
-    const why    = $('f-why')?.value.trim()       || '';
-    const diff   = $('f-difficult')?.value.trim() || '';
-    const comm   = $('f-community')?.value.trim() || '';
+    const why  = $('f-why')?.value.trim()       || '';
+    const diff = $('f-difficult')?.value.trim() || '';
+    const comm = $('f-community')?.value.trim() || '';
 
-    // Enforce minimum word counts
+    // Check each essay and show inline errors instead of alert()
+    // showEssayError() highlights the textarea in red and shows a message below it.
+    let valid = true;
+
     if (countWords(why) < 150) {
-      alert('Эссе "Почему inVision U?" должно содержать минимум 150 слов.');
-      return false;
+      showEssayError('f-why', `Слишком коротко: ${countWords(why)} / 150 слов. Добавь ещё ${150 - countWords(why)}.`);
+      valid = false;
     }
     if (countWords(diff) < 100) {
-      alert('Эссе о трудной ситуации должно содержать минимум 100 слов.');
-      return false;
+      showEssayError('f-difficult', `Слишком коротко: ${countWords(diff)} / 100 слов. Добавь ещё ${100 - countWords(diff)}.`);
+      valid = false;
     }
     if (countWords(comm) < 100) {
-      alert('Эссе о проблеме сообщества должно содержать минимум 100 слов.');
+      showEssayError('f-community', `Слишком коротко: ${countWords(comm)} / 100 слов. Добавь ещё ${100 - countWords(comm)}.`);
+      valid = false;
+    }
+
+    // If any essay is too short — scroll to the first error and stop
+    if (!valid) {
+      const firstErr = document.querySelector('.essay-error:not(.hidden)');
+      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return false;
     }
+
     formData['motivation'] = {
-      why_invision:         why,
-      difficult_situation:  diff,
-      community_problem:    comm,
+      why_invision:        why,
+      difficult_situation: diff,
+      community_problem:   comm,
     };
   }
 

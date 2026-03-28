@@ -268,6 +268,25 @@ textarea { resize: vertical; min-height: 100px; }
 .essay-hint  { font-size:0.78rem; color:var(--clr-primary); font-weight:500; margin-bottom:6px; }
 .word-count  { font-size:0.75rem; color:var(--clr-text-muted); margin-top:6px; text-align:right; transition:color 0.3s; }
 
+/* Shown when user clicks Next with too few words — appears below the textarea */
+.essay-error {
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: rgba(239, 68, 68, 0.10);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: var(--radius-sm);
+  color: #fc8181;
+  font-size: 0.82rem;
+  font-weight: 500;
+  animation: fadeSlideIn 0.2s var(--ease) both;
+}
+
+/* Red border on textarea when it fails validation */
+textarea.input-error {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.20) !important;
+}
+
 /* "required" star */
 .required-star { color: var(--clr-accent-2); margin-left:2px; }
 

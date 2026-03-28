@@ -1,0 +1,4 @@
+# Procfile — говорит Railway как запустить приложение
+# web: команда которую Railway выполняет для запуска сервера
+# $PORT — Railway сам передаёт порт через переменную окружения
+web: uvicorn main:app --host 0.0.0.0 --port $PORT
